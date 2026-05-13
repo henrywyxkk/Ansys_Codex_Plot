@@ -5,8 +5,8 @@ from dataclasses import dataclass
 
 
 QUANTITY_MAP = {
-    "irms": ("Irms", "有效电流"),
-    "nr": ("Speed", "转速"),
+    "irms": ("Irms", "Irms"),
+    "nr": ("Nr", "Nr"),
     "time": ("Time", "时间"),
     "freq": ("Frequency", "频率"),
     "frequency": ("Frequency", "频率"),
@@ -21,7 +21,7 @@ QUANTITY_MAP = {
     "flux linkage": ("Flux Linkage", "磁链"),
     "inductance": ("Inductance", "电感"),
     "resistance": ("Resistance", "电阻"),
-    "speed": ("Speed", "速度"),
+    "speed": ("Nr", "Nr"),
     "power": ("Power", "功率"),
     "loss": ("Loss", "损耗"),
     "core loss": ("Core Loss", "铁耗"),
@@ -48,8 +48,9 @@ UNIT_ALIASES_CN = {
     "rpm": "rpm",
     "deg": "deg",
     "degree": "deg",
-    "n*m": "N*m",
-    "nm": "N*m",
+    "n*m": "Nm",
+    "newtonmeter": "Nm",
+    "nm": "Nm",
     "a": "A",
     "v": "V",
     "w": "W",

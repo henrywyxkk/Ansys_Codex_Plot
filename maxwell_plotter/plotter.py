@@ -37,16 +37,15 @@ def render_all(parsed: ParsedCsv, output_dir: Path, settings: PlotSettings | Non
 
 
 def render_plot(parsed: ParsedCsv, output_dir: Path, language: str, settings: PlotSettings) -> Path:
-    font_name = pick_font("SimHei" if language == "cn" else "Times New Roman")
+    font_family = pick_font_family(language)
     plt.rcParams["axes.unicode_minus"] = False
 
     suffix = "CN" if language == "cn" else "EN"
     output_path = unique_output_path(output_dir / f"{safe_stem(parsed.path.stem)}_{suffix}.png")
 
     fig, ax = plt.subplots(figsize=settings.figsize, dpi=settings.dpi)
-    title_font = {"family": font_name, "weight": "bold", "size": 18}
-    label_font = {"family": font_name, "weight": "bold", "size": 15}
-    tick_font = {"family": font_name, "weight": "bold", "size": 13}
+    label_font = {"family": font_family, "weight": "bold", "size": 22}
+    tick_font = {"family": font_family, "weight": "bold", "size": 18}
 
     if parsed.plot_kind == "fft":
         draw_fft_bars(ax, parsed, language)
@@ -55,18 +54,18 @@ def render_plot(parsed: ParsedCsv, output_dir: Path, language: str, settings: Pl
         draw_line_series(ax, parsed, language)
         ax.set_xlabel(translate_label(parsed.labels[parsed.x_column], language), fontdict=label_font)
 
-    ax.set_title(title_for(parsed.path.stem, language), fontdict=title_font, pad=12)
     ax.set_ylabel(y_axis_label(parsed, language), fontdict=label_font)
     ax.set_facecolor("white")
     fig.patch.set_facecolor("white")
+    ax.margins(y=0.12)
 
     for tick in ax.get_xticklabels() + ax.get_yticklabels():
-        tick.set_fontfamily(font_name)
+        tick.set_fontfamily(font_family)
         tick.set_fontweight("bold")
         tick.set_fontsize(tick_font["size"])
 
     legend = ax.legend(
-        prop={"family": font_name, "weight": "bold", "size": 12},
+        prop={"family": font_family, "weight": "bold", "size": 18},
         frameon=False,
         loc="upper right",
     )
@@ -90,11 +89,11 @@ def draw_line_series(ax, parsed: ParsedCsv, language: str) -> None:
             for condition_values, group in groups:
                 label = series_label(parsed, y_column, condition_values, language)
                 ordered = group.sort_values(parsed.x_column)
-                ax.plot(ordered[parsed.x_column], ordered[y_column], linewidth=2.4, label=label)
+                ax.plot(ordered[parsed.x_column], ordered[y_column], linewidth=3.0, label=label)
     else:
         x = parsed.data[parsed.x_column]
         for column in parsed.y_columns:
-            ax.plot(x, parsed.data[column], linewidth=2.4, label=translate_label(parsed.labels[column], language))
+            ax.plot(x, parsed.data[column], linewidth=3.0, label=translate_label(parsed.labels[column], language))
 
 
 def draw_fft_bars(ax, parsed: ParsedCsv, language: str) -> None:
@@ -119,6 +118,7 @@ def draw_fft_bars(ax, parsed: ParsedCsv, language: str) -> None:
             nonzero = clean.loc[clean[parsed.x_column] != 0, parsed.x_column]
             fundamental_x = nonzero.iloc[0] if not nonzero.empty else 1
         clean["harmonic_order"] = clean[parsed.x_column] / fundamental_x
+        clean = clean[(clean["harmonic_order"] >= 0) & (clean["harmonic_order"] <= 20)]
         clean = clean.sort_values("harmonic_order")
         all_orders.extend(clean["harmonic_order"].tolist())
         label = condition_label(parsed, condition_values, language) or translate_label(parsed.labels[amplitude_column], language)
@@ -133,8 +133,8 @@ def draw_fft_bars(ax, parsed: ParsedCsv, language: str) -> None:
     if all_orders:
         min_order = min(all_orders)
         max_order = max(all_orders)
-        if max_order <= 25:
-            ax.set_xticks(np.arange(np.floor(min_order), np.ceil(max_order) + 1, 1))
+        ax.set_xlim(left=max(-0.75, np.floor(min_order) - 0.75), right=min(20.75, np.ceil(max_order) + 0.75))
+        ax.set_xticks(np.arange(max(0, int(np.floor(min_order))), min(20, int(np.ceil(max_order))) + 1, 1))
 
 
 def pick_font(preferred: str) -> str:
@@ -150,6 +150,16 @@ def pick_font(preferred: str) -> str:
             if fallback in names:
                 return fallback
     return "DejaVu Sans"
+
+
+def pick_font_family(language: str) -> list[str]:
+    if language == "cn":
+        return [
+            pick_font("Times New Roman"),
+            pick_font("SimHei"),
+            "DejaVu Sans",
+        ]
+    return [pick_font("Times New Roman"), "DejaVu Serif"]
 
 
 def y_axis_label(parsed: ParsedCsv, language: str) -> str:
