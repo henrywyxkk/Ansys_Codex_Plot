@@ -32,7 +32,7 @@ QUANTITY_MAP = {
     "efficiency": ("Efficiency", "效率"),
     "field": ("Field", "场强"),
     "b": ("B", "磁感应强度"),
-    "bz": ("Bz", "气隙磁密"),
+    "bz": ("B", "气隙磁密"),
     "h": ("H", "磁场强度"),
     "inducedvoltage phasea inducedvoltage phaseb 2": ("Line Back EMF", "线反电势"),
     "moving1 torque": ("Torque", "转矩"),
@@ -100,9 +100,19 @@ def normalize_unit(unit: str) -> str:
 
 def translate_label(label: ColumnLabel, language: str) -> str:
     name = normalize_quantity_name(label.name, language)
-    if label.unit:
-        return f"{name} ({label.unit})"
+    unit = infer_unit(label, name)
+    if unit:
+        return f"{name} ({unit})"
     return name
+
+
+def infer_unit(label: ColumnLabel, normalized_name: str) -> str:
+    if label.unit:
+        return label.unit
+    raw_key = label.name.lower().strip()
+    if raw_key in {"bz", "b"} or normalized_name in {"B", "气隙磁密", "磁感应强度"}:
+        return "T"
+    return ""
 
 
 def normalize_quantity_name(name: str, language: str) -> str:
